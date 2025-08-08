@@ -7,12 +7,18 @@
 #define MAX_TIMES 10
 #define MAX_SEATS 40
 
+#define NAME 50
+#define ID 10
+#define PHONE 15
+#define PASSWORD 10
+
 typedef struct
 {
     int isBooked;
-    char name[50];
-    char id[20];
-    char phone[15];
+    char name[NAME];
+    char id[ID];
+    char phone[PHONE];
+    char password[PASSWORD];
 } Seat;
 
 typedef struct
@@ -59,6 +65,7 @@ void initializeRoutes(BusRoute *routes)
                     strcpy(routes[i].seats[j][k][s].name, "");
                     strcpy(routes[i].seats[j][k][s].id, "");
                     strcpy(routes[i].seats[j][k][s].phone, "");
+                    strcpy(routes[i].seats[j][k][s].password, "");
                 }
             }
         }
@@ -219,15 +226,19 @@ void bookSeat(BusRoute *routes)
     {
         printf("Enter your name: ");
         fgets(seat->name, sizeof(seat->name), stdin);
-        seat->name[strcspn(seat->name, "\n")] = 0;
+        seat->name[strcspn(seat->name, "\n")] = '\0';
 
         printf("Enter your ID: ");
         fgets(seat->id, sizeof(seat->id), stdin);
-        seat->id[strcspn(seat->id, "\n")] = 0;
+        seat->id[strcspn(seat->id, "\n")] = '\0';
+
+        printf("Enter your Password : ");
+        fgets(seat->password, sizeof(seat->password), stdin);
+        seat->password[strcspn(seat->password, "\n")] = '\0';
 
         printf("Enter your phone number: ");
         fgets(seat->phone, sizeof(seat->phone), stdin);
-        seat->phone[strcspn(seat->phone, "\n")] = 0;
+        seat->phone[strcspn(seat->phone, "\n")] = '\0';
 
         seat->isBooked = 1;
         printf("Seat %d booked successfully on route %s at %s on %s!\n", seatNumber, route->routeName, route->times[dayIndex][timeIndex], route->days[dayIndex]);
@@ -306,9 +317,20 @@ void cancelBooking(BusRoute *routes)
         printf("Seat %d is not booked.\n", seatNumber);
     }
     else
-    {
-        seat->isBooked = 0;
+    {   char idc[ID],passwordc[PASSWORD];
+        printf("Enter your ID: ");
+        fgets(idc, sizeof(idc), stdin);
+        idc[strcspn(idc, "\n")] = 0;
+        printf("Enter your Password : ");
+        fgets(passwordc, sizeof(passwordc), stdin);
+        passwordc[strcspn(passwordc, "\n")] = 0;
+        if(strcmp(passwordc,seat->password)==0&&strcmp(idc,seat->id)==0){
+        seat->isBooked=0;
         printf("Booking for seat %d on route %s at %s on %s has been canceled.\n", seatNumber, route->routeName, route->times[dayIndex][timeIndex], route->days[dayIndex]);
+        }
+        else{
+            printf("Wrong Id and Password");
+        }
     }
 }
 
@@ -352,6 +374,109 @@ void saveToFile(BusRoute *routes)
     printf("Booking details successfully saved to 'bus_booking_details.txt'.\n");
 }
 
+void showAllBookings(BusRoute *routes)
+{
+    int routeIndex, dayIndex, timeIndex;
+    printf("\nAvailable Routes:\n");
+    for (int i = 0; i < MAX_ROUTES; i++)
+        printf("%d. %s\n", i + 1, routes[i].routeName);
+    printf("Select a route (1-%d): ", MAX_ROUTES);
+    scanf("%d", &routeIndex);
+    clearBuffer();
+    routeIndex--;
+    if (routeIndex < 0 || routeIndex >= MAX_ROUTES)
+    {
+        printf("Invalid route.\n");
+        return;
+    }
+    BusRoute *route = &routes[routeIndex];
+    printf("\nSelect a day:\n");
+    for (int i = 0; i < MAX_DAYS; i++)
+        printf("%d. %s\n", i + 1, route->days[i]);
+    printf("Select a day (1-%d): ", MAX_DAYS);
+    scanf("%d", &dayIndex);
+    clearBuffer();
+    dayIndex--;
+    if (dayIndex < 0 || dayIndex >= MAX_DAYS)
+    {
+        printf("Invalid day.\n");
+        return;
+    }
+    printf("\nAvailable Times:\n");
+    for (int i = 0; i < MAX_TIMES; i++)
+        printf("%d. %s\n", i + 1, route->times[dayIndex][i]);
+    printf("Select a time (1-%d): ", MAX_TIMES);
+    scanf("%d", &timeIndex);
+    clearBuffer();
+    timeIndex--;
+    if (timeIndex < 0 || timeIndex >= MAX_TIMES)
+    {
+        printf("Invalid time.\n");
+        return;
+    }
+    printf("\nBookings for %s at %s on %s:\n", route->routeName, route->times[dayIndex][timeIndex], route->days[dayIndex]);
+    int found = 0;
+    for (int s = 0; s < MAX_SEATS; s++)
+    {
+        Seat *seat = &route->seats[dayIndex][timeIndex][s];
+        if (seat->isBooked)
+        {
+            printf("Seat %2d: Name: %s, ID: %s, Phone: %s\n", s + 1, seat->name, seat->id, seat->phone);
+            found = 1;
+        }
+    }
+    if (!found)
+        printf("No bookings found.\n");
+}
+
+void searchBookingByID(BusRoute *routes) {
+    char searchID[ID];
+    printf("Enter student ID to search: ");
+    fgets(searchID, sizeof(searchID), stdin);
+    searchID[strcspn(searchID, "\n")] = 0;
+    int found = 0;
+    for (int i = 0; i < MAX_ROUTES; i++) {
+        for (int j = 0; j < MAX_DAYS; j++) {
+            for (int k = 0; k < MAX_TIMES; k++) {
+                for (int s = 0; s < MAX_SEATS; s++) {
+                    Seat *seat = &routes[i].seats[j][k][s];
+                    if (seat->isBooked && strcmp(seat->id, searchID) == 0) {
+                        printf("Route: %s, Day: %s, Time: %s, Seat: %d, Name: %s, Phone: %s\n",
+                            routes[i].routeName, routes[i].days[j], routes[i].times[j][k], s + 1, seat->name, seat->phone);
+                        found = 1;
+                    }
+                }
+            }
+        }
+    }
+    if (!found) printf("No booking found for ID %s.\n", searchID);
+}
+
+void searchBookingByNamePartial(BusRoute *routes) {
+    char searchName[NAME];
+    printf("Enter (part of) student name to search: ");
+    fgets(searchName, sizeof(searchName), stdin);
+    searchName[strcspn(searchName, "\n")] = '\0';
+    int found = 0;
+    for (int i = 0; i < MAX_ROUTES; i++) {
+        for (int j = 0; j < MAX_DAYS; j++) {
+            for (int k = 0; k < MAX_TIMES; k++) {
+                for (int s = 0; s < MAX_SEATS; s++) {
+                    Seat *seat = &routes[i].seats[j][k][s];
+                    if (seat->isBooked && strstr(seat->name, searchName) != NULL) {
+                        printf("Route: %s, Day: %s, Time: %s, Seat: %d, Name: %s, ID: %s, Phone: %s\n",
+                            routes[i].routeName, routes[i].days[j], routes[i].times[j][k], s + 1, seat->name, seat->id, seat->phone);
+                        found = 1;
+                    }
+                }
+            }
+        }
+    }
+    if (!found) printf("No booking found for name containing '%s'.\n", searchName);
+}
+
+
+
 int main()
 {
     BusRoute routes[MAX_ROUTES];
@@ -361,18 +486,16 @@ int main()
     int choice;
     do
     {
-        printf("\n1. View Seats\n2. Book Seat\n3. Cancel Booking\n4. Exit\n");
+        printf("\n1. View Seats\n2. Book Seat\n3. Cancel Booking\n4. Show All Bookings for Student\n5. Search Booking by Student ID\n6. Search Booking by Student Name\n7. Exit\n");
         printf("Select an option: ");
         scanf("%d", &choice);
-        clearBuffer(); 
+        clearBuffer();
 
         switch (choice)
         {
         case 1:
-        {
             OPviewSeats(routes);
             break;
-        }
         case 2:
             bookSeat(routes);
             break;
@@ -380,14 +503,22 @@ int main()
             cancelBooking(routes);
             break;
         case 4:
+            showAllBookings(routes);
+            break;
+        case 5:
+            searchBookingByID(routes);
+            break;
+        case 6:
+            searchBookingByNamePartial(routes);
+            break;
+        case 7:
             printf("Exiting Program...\nHappy Wheelz :)\n");
             saveToFile(routes);
-           
             break;
         default:
             printf("Invalid option. Please try again.\n");
         }
-    } while (choice != 4);
+    } while (choice != 9);
 
     return 0;
 }
